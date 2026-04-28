@@ -1,0 +1,128 @@
+swagger: "2.0"
+info:
+  title: Assignment3PhotoSearchAPI
+  version: "1.0"
+schemes:
+  - https
+paths:
+  /photos/{object}:
+    put:
+      consumes:
+        - image/jpeg
+        - image/png
+        - application/octet-stream
+      produces:
+        - application/json
+      parameters:
+        - in: path
+          name: object
+          required: true
+          type: string
+        - in: header
+          name: x-amz-meta-customLabels
+          required: false
+          type: string
+        - in: body
+          name: photo
+          required: true
+          schema:
+            type: string
+            format: binary
+      responses:
+        "200":
+          description: Upload result
+      security:
+        - api_key: []
+      x-amazon-apigateway-integration:
+        type: aws
+        httpMethod: PUT
+        uri: arn:aws:apigateway:us-east-1:s3:path/photos-storage-asgn3-cc/{object}
+        credentials: arn:aws:iam::212208751162:role/api-gateway-s3-role
+        passthroughBehavior: when_no_templates
+        requestParameters:
+          integration.request.path.object: method.request.path.object
+          integration.request.header.x-amz-meta-customlabels: method.request.header.x-amz-meta-customLabels
+        responses:
+          default:
+            statusCode: "200"
+    options:
+      consumes:
+        - application/json
+      produces:
+        - application/json
+      responses:
+        "200":
+          description: CORS support
+          headers:
+            Access-Control-Allow-Origin:
+              type: string
+            Access-Control-Allow-Methods:
+              type: string
+            Access-Control-Allow-Headers:
+              type: string
+      x-amazon-apigateway-integration:
+        type: mock
+        requestTemplates:
+          application/json: '{"statusCode": 200}'
+        responses:
+          default:
+            statusCode: "200"
+            responseParameters:
+              method.response.header.Access-Control-Allow-Origin: "'*'"
+              method.response.header.Access-Control-Allow-Methods: "'PUT,OPTIONS'"
+              method.response.header.Access-Control-Allow-Headers: "'Content-Type,X-Amz-Date,Authorization,X-Api-Key,x-amz-meta-customLabels'"
+            responseTemplates:
+              application/json: "{}"
+  /search:
+    get:
+      consumes:
+        - application/json
+      produces:
+        - application/json
+      parameters:
+        - in: query
+          name: q
+          required: true
+          type: string
+      responses:
+        "200":
+          description: Search result payload
+      security:
+        - api_key: []
+      x-amazon-apigateway-integration:
+        type: aws_proxy
+        httpMethod: POST
+        uri: arn:aws:apigateway:us-east-1:lambda:path/2015-03-31/functions/arn:aws:lambda:us-east-1:212208751162:function:photos-search/invocations
+    options:
+      consumes:
+        - application/json
+      produces:
+        - application/json
+      responses:
+        "200":
+          description: CORS support
+          headers:
+            Access-Control-Allow-Origin:
+              type: string
+            Access-Control-Allow-Methods:
+              type: string
+            Access-Control-Allow-Headers:
+              type: string
+      x-amazon-apigateway-integration:
+        type: mock
+        requestTemplates:
+          application/json: '{"statusCode": 200}'
+        responses:
+          default:
+            statusCode: "200"
+            responseParameters:
+              method.response.header.Access-Control-Allow-Origin: "'*'"
+              method.response.header.Access-Control-Allow-Methods: "'GET,OPTIONS'"
+              method.response.header.Access-Control-Allow-Headers: "'Content-Type,X-Amz-Date,Authorization,X-Api-Key'"
+            responseTemplates:
+              application/json: "{}"
+securityDefinitions:
+  api_key:
+    type: apiKey
+    name: x-api-key
+    in: header
